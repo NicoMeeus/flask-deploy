@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Current weather</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+        }
+        .value {
+            font-size: 24px;
+            margin: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Current weather</h1>
+    <h2>{{ place }}</h2>
+    <div class="value">Temperature: {{ temp }} &deg;C</div>
+    <div class="value">Wind speed: {{ wind }} km/h</div>
+    <div class="value">Measured at: {{ obs_time }} (UTC)</div>
+</body>
+</html>
