@@ -22,3 +22,33 @@ Two small Flask applications that are deployed on a Linux server in a CML networ
 Start flask_app_login.py, then in a second terminal run:
 
     bash test_script_flask_app_login.sh
+
+
+
+## Run with Docker
+Each application has its own Dockerfile (Dockerfile.app and Dockerfile.login). The .dockerignore file keeps the wheels folder, databases, logs and scripts out of the images. Docker Engine must be installed.
+
+Note: the images use python:3.12-slim-bullseye because the old Docker 19.03 on LABVM cannot run pip inside python:3.12-slim.
+
+### Build the images
+    sudo docker build -f Dockerfile.app -t flask-app-image .
+    sudo docker build -f Dockerfile.login -t flask-login-image .
+
+### Start the containers
+    sudo docker run -d --name flask-app -p 8802:8802 flask-app-image
+    sudo docker run -d --name flask-login -p 5555:5555 flask-login-image
+
+The option -p host_port:container_port publishes the container port on the host. The option -d runs the container in the background.
+
+### Test
+    sudo docker ps
+    curl http://localhost:8802/time
+    bash test_script_flask_app_login.sh
+
+The map and weather pages need internet access from the container.
+
+### Stop, remove and redeploy
+    sudo docker stop flask-app flask-login
+    sudo docker rm flask-app flask-login
+
+After a code change, build the images again and start new containers with the commands above.
