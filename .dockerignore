@@ -1,0 +1,7 @@
+wheels
+libs
+.git
+__pycache__
+*.db
+*.log
+*.sh
