@@ -14,7 +14,7 @@
 
 SERVER_IP="10.10.20.150"
 SERVER_USER="cisco"
-TARGET="SERVERUSER@SERVER_IP"
+TARGET="$SERVER_USER@$SERVER_IP"
 SSH_OPTS="-o StrictHostKeyChecking=accept-new -o ControlMaster=auto -o ControlPath=/tmp/cmldocker-ssh-%r@%h:%p -o ControlPersist=10m"
 BIG_DIR="$HOME/docker-offline"
 DOCKER_TGZ="docker-29.10.2.tgz"
@@ -22,7 +22,7 @@ IMAGES_TGZ="flask-images.tar.gz"
 
 main() {
     set -e
-    cd "(dirname"0")"
+    cd "$(dirname "$0")"
 
     echo "=== Start: $(date) ==="
 
@@ -31,12 +31,12 @@ main() {
 
     echo
     echo "=== 1/5 Connect to the server ==="
-    ssh SSHOPTS"TARGET" 'echo "connected to $(hostname), sudo works: $(sudo -n true && echo yes || echo NO)"'
+    ssh $SSH_OPTS "$TARGET" 'echo "connected to $(hostname), sudo works: $(sudo -n true && echo yes || echo NO)"'
 
     if [ "$1" = "remove" ]; then
         echo
         echo "=== Remove Docker from the server ==="
-        ssh SSHOPTS"TARGET" 'bash -s' << 'EOF'
+        ssh $SSH_OPTS "$TARGET" 'bash -s' << 'EOF'
 sudo docker rm -f $(sudo docker ps -aq) > /dev/null 2>&1 || true
 sudo systemctl disable --now docker > /dev/null 2>&1 || true
 sudo pkill containerd > /dev/null 2>&1 || true
@@ -51,7 +51,7 @@ done
 rm -rf ~/docker ~/flask-src
 echo "Docker removed from the server (the big files stay in its home folder)"
 EOF
-        ssh SSHOPTS-Oexit"TARGET" > /dev/null 2>&1 || true
+        ssh $SSH_OPTS -O exit "$TARGET" > /dev/null 2>&1 || true
         echo
         echo "Recreate it with: bash prep_docker_cml.sh"
         exit 0
@@ -59,20 +59,20 @@ EOF
 
     echo
     echo "=== 2/5 Check the big files on the server ==="
-    if ssh SSHOPTS"TARGET" "test -f ~/DOCKERTGZ&&test-f~/IMAGES_TGZ"; then
+    if ssh $SSH_OPTS "$TARGET" "test -f ~/$DOCKER_TGZ && test -f ~/$IMAGES_TGZ"; then
         echo "both files are already on the server"
     else
-        if [ ! -f "BIGDIR/DOCKER_TGZ" ] || [ ! -f "BIGDIR/IMAGES_TGZ" ]; then
+        if [ ! -f "$BIG_DIR/$DOCKER_TGZ" ] || [ ! -f "$BIG_DIR/$IMAGES_TGZ" ]; then
             echo "ERROR: the files are missing on LABVM in $BIG_DIR"
             exit 1
         fi
         echo "copying the files to the server (about 13 minutes, do not close the terminal)..."
-        scp SSHOPTS"BIG_DIR/DOCKERTGZ""BIG_DIR/IMAGESTGZ""TARGET:~/"
+        scp $SSH_OPTS "$BIG_DIR/$DOCKER_TGZ" "$BIG_DIR/$IMAGES_TGZ" "$TARGET:~/"
     fi
 
     echo
     echo "=== 3/5 Install and start Docker on the server (offline) ==="
-    ssh SSHOPTS"TARGET" 'bash -s' << 'EOF'
+    ssh $SSH_OPTS "$TARGET" 'bash -s' << 'EOF'
 set -e
 tar -xzf ~/docker-29.10.2.tgz -C ~
 sudo cp ~/docker/* /usr/bin/
@@ -91,7 +91,7 @@ EOF
 
     echo
     echo "=== 4/5 Load the Flask images on the server (no internet needed) ==="
-    ssh SSHOPTS"TARGET" 'bash -s' << 'EOF'
+    ssh $SSH_OPTS "$TARGET" 'bash -s' << 'EOF'
 set -e
 if ! sudo docker image inspect flask-base > /dev/null 2>&1; then
     sudo docker load -i ~/flask-images.tar.gz
@@ -102,9 +102,9 @@ EOF
 
     echo
     echo "=== 5/5 Check that Docker works ==="
-    ssh SSHOPTS"TARGET" 'systemctl is-active docker; sudo docker info | head -n 12'
+    ssh $SSH_OPTS "$TARGET" 'systemctl is-active docker; sudo docker info | head -n 12'
 
-    ssh SSHOPTS-Oexit"TARGET" > /dev/null 2>&1 || true
+    ssh $SSH_OPTS -O exit "$TARGET" > /dev/null 2>&1 || true
 
     echo
     echo "=== Done: $(date) -- Docker is ready on the server ==="
